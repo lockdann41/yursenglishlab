@@ -17,6 +17,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Firebase SDK (Compat for single-file instant sync) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -80,7 +83,7 @@
     <script async defer crossorigin="anonymous" src="https://connect.facebook.net/es_LA/sdk.js#xfbml=1&version=v19.0"></script>
 
     <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+    <div id="toastContainer" class="fixed bottom-20 md:bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- ==================== AUTH SCREEN (LOGIN / REGISTER / ADMIN) ==================== -->
     <div id="authScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-brand-900 to-slate-900 p-4 relative overflow-hidden">
@@ -116,6 +119,10 @@
                 </div>
                 <h1 class="font-display text-2xl font-extrabold tracking-tight">YursenglishLab</h1>
                 <p class="text-slate-300 text-xs mt-1">Ruta de 20 días · Phrasal Verbs · Viajes · XP y Rachas</p>
+                <div id="cloudStatusPill" class="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                    <span>Modo Local (Configura Firebase para Nube)</span>
+                </div>
             </div>
 
             <!-- Auth Mode Tabs -->
@@ -150,7 +157,7 @@
                         </div>
                     </div>
                     <p id="loginErrorMsg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl"></p>
-                    <button type="submit" class="duo-btn w-full py-3.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 text-sm">
+                    <button type="submit" id="btnStudentLoginSubmit" class="duo-btn w-full py-3.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 text-sm">
                         <span>Entrar a mi Laboratorio</span>
                         <i class="fa-solid fa-arrow-right"></i>
                     </button>
@@ -178,7 +185,7 @@
                         <input type="password" id="regPassword" required minlength="4" placeholder="Mínimo 4 caracteres" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none text-sm font-medium">
                     </div>
                     <p id="registerErrorMsg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl"></p>
-                    <button type="submit" class="duo-btn w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 text-sm">
+                    <button type="submit" id="btnStudentRegisterSubmit" class="duo-btn w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 text-sm">
                         <i class="fa-solid fa-user-plus"></i>
                         <span>Registrarme y Guardar Progreso</span>
                     </button>
@@ -304,8 +311,32 @@
                 </div>
             </div>
 
-            <!-- Navigation Tabs -->
-            <div class="border-t border-slate-100 bg-white">
+            <!-- Mobile Compact XP, Streak & Level Strip -->
+            <div id="mobileStudentStatsBar" class="md:hidden border-t border-slate-100 bg-slate-50/90 px-4 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-600 bg-amber-100/80 px-2.5 py-1 rounded-lg">
+                        <i class="fa-solid fa-fire"></i>
+                        <span id="mobileStatStreak">1d</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1 text-xs font-extrabold text-purple-600 bg-purple-100/80 px-2.5 py-1 rounded-lg">
+                        <i class="fa-solid fa-gem"></i>
+                        <span id="mobileStatLevel">Nv.1</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-lg">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span id="mobileStatXP">0 XP</span>
+                    </span>
+                </div>
+                <div class="flex items-center gap-2 min-w-[84px]">
+                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="mobileStatProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-brand-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <span id="mobileStatPercent" class="text-[10px] font-extrabold text-slate-500">0%</span>
+                </div>
+            </div>
+
+            <!-- Desktop Navigation Tabs -->
+            <div class="hidden md:block border-t border-slate-100 bg-white">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto no-scrollbar gap-1 sm:gap-2 py-2">
                     <button onclick="switchTab('goals')" data-tab="goals" class="nav-tab active flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition bg-brand-50 text-brand-700">
                         <i class="fa-solid fa-route"></i>
@@ -332,30 +363,18 @@
         </header>
 
         <!-- Main Workspace Container -->
-        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 pb-24 md:py-8">
 
             <!-- ==================== VIEW 1: RUTA DE 20 DÍAS Y XP ==================== -->
             <section id="view-goals" class="space-y-6 fade-in">
-                <!-- Duolingo-Style Daily XP Banner -->
-                <div class="bg-gradient-to-r from-brand-700 via-brand-600 to-indigo-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-                    <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                        <div class="max-w-2xl">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider mb-3">
-                                <i class="fa-solid fa-bolt text-amber-300"></i> Plan Intensivo de 20 Días · XP & Niveles
-                            </span>
-                            <h2 class="font-display text-2xl sm:text-3xl font-extrabold">Aprende Inglés Día a Día y Sube de Nivel</h2>
-                            <p class="text-brand-100 text-sm sm:text-base mt-2">Explora los <strong>20 días temáticos</strong> con explicaciones, ejemplos reales, vocabulario, phrasal verbs, frases comunes y viajes al exterior. Gana <strong>XP</strong> con opción múltiple y retos de escribir la respuesta correcta.</p>
-                        </div>
-                        <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4 min-w-[240px]">
-                            <div class="flex items-center justify-between text-xs font-bold mb-1.5">
-                                <span>Progreso al Siguiente Nivel</span>
-                                <span id="bannerNextLevelText">0 / 100 XP</span>
-                            </div>
-                            <div class="w-full h-3 bg-black/25 rounded-full overflow-hidden">
-                                <div id="bannerLevelBar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
-                            </div>
-                            <p id="bannerRankName" class="text-[11px] text-brand-100 mt-2 font-semibold">Rango: Novato Curioso</p>
-                        </div>
+                <!-- Hero Banner -->
+                <div class="bg-gradient-to-r from-brand-700 via-brand-600 to-indigo-600 rounded-3xl p-5 sm:p-8 text-white shadow-xl relative overflow-hidden">
+                    <div class="relative z-10 max-w-2xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider mb-3">
+                            <i class="fa-solid fa-fire text-amber-300"></i> Ruta de 20 Días · Phrasal Verbs · Viajes · XP
+                        </span>
+                        <h2 class="font-display text-xl sm:text-3xl font-extrabold leading-tight">Domina Inglés Real Paso a Paso</h2>
+                        <p class="text-brand-100 text-xs sm:text-base mt-2">Estudia cada día con explicaciones claras, vocabulario, phrasal verbs, frases para viajar al exterior, videos y retos interactivos para subir de nivel.</p>
                     </div>
                     <i class="fa-solid fa-graduation-cap text-white/10 text-9xl absolute -right-4 -bottom-6 rotate-12 pointer-events-none"></i>
                 </div>
@@ -414,16 +433,16 @@
             <section id="view-videos" class="hidden space-y-6 fade-in">
                 <div class="bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-800">
                     <div class="grid grid-cols-1 lg:grid-cols-3">
-                        <div class="lg:col-span-2 bg-black flex flex-col justify-between min-h-[380px] sm:min-h-[460px] relative">
+                        <div class="lg:col-span-2 bg-black flex flex-col justify-between min-h-[240px] sm:min-h-[380px] lg:min-h-[460px] relative">
                             <div id="videoEmbedWrapper" class="w-full h-full flex-1 flex flex-col items-center justify-center relative overflow-hidden"></div>
-                            <div class="bg-slate-950/90 border-t border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="bg-slate-950/90 border-t border-slate-800 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <span class="text-slate-400 flex items-center gap-1.5">
                                     <i class="fa-solid fa-tv text-brand-400"></i>
-                                    <span>Reproductor Integrado:</span>
+                                    <span>Reproductor:</span>
                                 </span>
                                 <div class="flex items-center gap-1.5">
-                                    <button type="button" onclick="switchPlayerMode('iframe')" id="btnModeIframe" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-semibold transition">Modo 1 (Directo)</button>
-                                    <button type="button" onclick="switchPlayerMode('sdk')" id="btnModeSdk" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold transition">Modo 2 (SDK FB)</button>
+                                    <button type="button" onclick="switchPlayerMode('iframe')" id="btnModeIframe" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-semibold transition">Modo 1</button>
+                                    <button type="button" onclick="switchPlayerMode('sdk')" id="btnModeSdk" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold transition">Modo 2 (FB)</button>
                                 </div>
                             </div>
                         </div>
@@ -466,34 +485,34 @@
 
             <!-- ==================== VIEW 4: MI PROGRESO Y LOGROS ==================== -->
             <section id="view-progress" class="hidden space-y-6 fade-in">
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
+                    <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm">
                         <div class="w-11 h-11 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-lg mb-3">
                             <i class="fa-solid fa-bolt"></i>
                         </div>
-                        <p class="text-xs font-bold uppercase text-slate-400">Experiencia Total</p>
-                        <p id="progTotalXP" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0 XP</p>
+                        <p class="text-[11px] font-bold uppercase text-slate-400">Experiencia Total</p>
+                        <p id="progTotalXP" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0 XP</p>
                     </div>
-                    <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+                    <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm">
                         <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg mb-3">
                             <i class="fa-solid fa-list-check"></i>
                         </div>
-                        <p class="text-xs font-bold uppercase text-slate-400">Actividades Resueltas</p>
-                        <p id="progActivitiesCount" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0 / 0</p>
+                        <p class="text-[11px] font-bold uppercase text-slate-400">Actividades Resueltas</p>
+                        <p id="progActivitiesCount" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0 / 0</p>
                     </div>
-                    <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+                    <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm">
                         <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg mb-3">
                             <i class="fa-solid fa-video"></i>
                         </div>
-                        <p class="text-xs font-bold uppercase text-slate-400">Videos Completados</p>
-                        <p id="progVideosCount" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0 / 10</p>
+                        <p class="text-[11px] font-bold uppercase text-slate-400">Videos Completados</p>
+                        <p id="progVideosCount" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0 / 10</p>
                     </div>
-                    <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+                    <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm">
                         <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg mb-3">
                             <i class="fa-solid fa-award"></i>
                         </div>
-                        <p class="text-xs font-bold uppercase text-slate-400">Nivel & Rango</p>
-                        <p id="progLevelLabel" class="font-display text-xl font-extrabold text-slate-900 mt-1">Nv. 1 · Novato</p>
+                        <p class="text-[11px] font-bold uppercase text-slate-400">Nivel & Rango</p>
+                        <p id="progLevelLabel" class="font-display text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Nv. 1 · Novato</p>
                     </div>
                 </div>
 
@@ -729,6 +748,32 @@
             </section>
 
         </main>
+
+        <!-- Mobile Bottom App Navigation Bar -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] px-1.5 py-1.5">
+            <div class="flex items-center justify-around gap-1">
+                <button onclick="switchTab('goals')" data-tab="goals" class="nav-tab active flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[10px] font-bold transition bg-brand-50 text-brand-700">
+                    <i class="fa-solid fa-route text-sm mb-0.5"></i>
+                    <span>20 Días</span>
+                </button>
+                <button onclick="switchTab('quantifiers')" data-tab="quantifiers" class="nav-tab flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[10px] font-bold transition text-slate-600">
+                    <i class="fa-solid fa-scale-balanced text-sm mb-0.5"></i>
+                    <span>Guía</span>
+                </button>
+                <button onclick="switchTab('videos')" data-tab="videos" class="nav-tab flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[10px] font-bold transition text-slate-600">
+                    <i class="fa-solid fa-circle-play text-sm mb-0.5"></i>
+                    <span>Videos</span>
+                </button>
+                <button onclick="switchTab('progress')" data-tab="progress" class="nav-tab flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[10px] font-bold transition text-slate-600">
+                    <i class="fa-solid fa-trophy text-sm mb-0.5"></i>
+                    <span>Logros</span>
+                </button>
+                <button id="mobileAdminTabBtn" onclick="switchTab('admin')" data-tab="admin" class="nav-tab hidden flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[10px] font-bold transition text-slate-700">
+                    <i class="fa-solid fa-shield-halved text-sm mb-0.5 text-brand-600"></i>
+                    <span>Admin</span>
+                </button>
+            </div>
+        </nav>
     </div>
 
     <!-- ==================== INSTALL APP GUIDE MODAL (iOS / BROWSER FALLBACK) ==================== -->
@@ -762,7 +807,7 @@
                 <p><strong class="text-slate-900">En Android / Chrome / Edge:</strong> Abre el menú del navegador (<i class="fa-solid fa-ellipsis-vertical"></i>) y toca <strong>"Instalar aplicación"</strong> o <strong>"Agregar a pantalla principal"</strong>.</p>
                 <p><strong class="text-slate-900">En iPhone / iPad (Safari):</strong> Toca el botón <strong>Compartir</strong> (<i class="fa-solid fa-arrow-up-from-bracket"></i>) y selecciona <strong>"Agregar a inicio"</strong>.</p>
                 <p class="text-[11px] text-brand-700 bg-brand-50 border border-brand-100 rounded-xl p-2.5">
-                    Nota: Para que el navegador muestre el instalador automático, asegúrate de abrir la página por <strong>HTTPS</strong> o <strong>localhost</strong> (por ejemplo con Live Server o tu enlace publicado).
+                    Nota: Para que el navegador muestre el instalador automático, asegúrate de abrir la página por <strong>HTTPS</strong> o <strong>localhost</strong>.
                 </p>
             </div>
 
@@ -772,8 +817,90 @@
         </div>
     </div>
 
-    <!-- ==================== JAVASCRIPT LOGIC & 20-DAY CURRICULUM ==================== -->
+    <!-- ==================== JAVASCRIPT LOGIC, CLOUD SYNC & 20-DAY CURRICULUM ==================== -->
     <script>
+        // =========================================================================
+        // 1. CONFIGURACIÓN DE FIREBASE PARA SINCRONIZACIÓN MULTI-DISPOSITIVO
+        // =========================================================================
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyCKlgGdtJC4VPK2PlNRkp2ArNRhdHdCqo8",
+            authDomain: "yursenglishlab.firebaseapp.com",
+            projectId: "yursenglishlab",
+            storageBucket: "yursenglishlab.firebasestorage.app",
+            messagingSenderId: "474589875474",
+            appId: "1:474589875474:web:771df0da84a83d20edb7cb",
+            measurementId: "G-9L1878Q7NB"
+        };
+
+        let cloudDb = null;
+        let isCloudReady = false;
+        let cloudReadyPromise = null;
+
+        function setCloudPillStatus(mode) {
+            const pill = document.getElementById('cloudStatusPill');
+            if (!pill) return;
+            if (mode === 'connected') {
+                pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span>Nube Activa · Sincronizado en cualquier red</span>`;
+            } else if (mode === 'connecting') {
+                pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping"></span><span>Conectando con la nube...</span>`;
+            } else {
+                pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Modo Local (Respaldo sin conexión)</span>`;
+            }
+        }
+
+        function withTimeout(promise, ms = 4500) {
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+            ]);
+        }
+
+        function initCloudDatabase() {
+            setCloudPillStatus('connecting');
+            const isConfigured = FIREBASE_CONFIG &&
+                FIREBASE_CONFIG.apiKey &&
+                !FIREBASE_CONFIG.apiKey.startsWith('PEGA_AQUI') &&
+                FIREBASE_CONFIG.projectId &&
+                !FIREBASE_CONFIG.projectId.startsWith('PEGA_AQUI');
+
+            if (!isConfigured || typeof firebase === 'undefined') {
+                isCloudReady = false;
+                setCloudPillStatus('local');
+                cloudReadyPromise = Promise.resolve(false);
+                return cloudReadyPromise;
+            }
+
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(FIREBASE_CONFIG);
+                }
+                cloudDb = firebase.firestore();
+                isCloudReady = true;
+                setCloudPillStatus('connected');
+
+                cloudReadyPromise = withTimeout(
+                    cloudDb.collection('yursenglishlab').doc('platformContent').get(),
+                    4500
+                ).then(() => {
+                    isCloudReady = true;
+                    setCloudPillStatus('connected');
+                    return true;
+                }).catch(() => {
+                    // Keep cloudDb active for writes/snapshots even if initial read timed out
+                    isCloudReady = true;
+                    setCloudPillStatus('connected');
+                    return true;
+                });
+            } catch (err) {
+                console.warn('Error inicializando Firebase:', err);
+                isCloudReady = false;
+                setCloudPillStatus('local');
+                cloudReadyPromise = Promise.resolve(false);
+            }
+
+            return cloudReadyPromise;
+        }
+
         const DEFAULT_VIDEOS = [
             { id: 'vid_1', title: 'Cápsula 1: Vocabulario Esencial para Conversaciones Reales', url: 'https://www.facebook.com/share/v/1FEQTwy7c7/', category: 'Vocabulario', day: 1, description: 'Amplía tu banco de palabras cotidianas y mejora tu pronunciación escuchando contextos naturales.' },
             { id: 'vid_2', title: 'Cápsula 2: Estructuras Gramaticales Clave en Presente y Pasado', url: 'https://www.facebook.com/share/v/1KG4bgtDNU/', category: 'Gramática', day: 1, description: 'Aprende a construir oraciones claras y naturales evitando los errores más comunes de traducción literal.' },
@@ -943,7 +1070,7 @@
                 shortLabel: 'Compras y Precios',
                 title: 'Día 6: Compras en el Exterior, Tallas y Negociación Corta',
                 focus: 'Vocabulario de Compras + Phrasal Verbs de Ropa y Precios + Frases Útiles',
-                explanation: 'Al comprar ropa o souvenirs en otro país, conocer phrasal verbs como "try on" o "rip off" evita malentendidos.',
+                explanation: 'Al comprar ropa o souvenirs en otro país, conocer phrasal verbs como "try on" o "shop around" evita malentendidos.',
                 goalSummary: 'Practica cómo probar ropa, preguntar precios y decidir compras con seguridad.',
                 vocabulary: [
                     { word: 'Receipt', phonetic: '/rɪˈsiːt/', meaning: 'Recibo / Factura', example: 'Please put my receipt inside the bag.' },
@@ -995,7 +1122,7 @@
                     { word: 'Outgoing', phonetic: '/ˈaʊtˌɡoʊ.ɪŋ/', meaning: 'Sociable / Extrovertido', example: 'She is very outgoing and makes friends easily.' },
                     { word: 'Kindness', phonetic: '/ˈkaɪnd.nəs/', meaning: 'Amabilidad / Bondad', example: 'Thank you so much for your kindness.' },
                     { word: 'Invitation', phonetic: '/ˌɪn.vəˈteɪ.ʃən/', meaning: 'Invitación', example: 'Thanks for the invitation to dinner!' },
-                    { word: 'Catch up', phonetic: '/ˈkætʃ ʌp/', meaning: 'Ponerse al día (sustantivo/idea)', example: 'Let’s have a quick catch-up this week.' }
+                    { word: 'Catch up', phonetic: '/ˈkætʃ ʌp/', meaning: 'Ponerse al día', example: 'Let’s have a quick catch-up this week.' }
                 ],
                 phrasalVerbs: [
                     { verb: 'Hang out', meaning: 'Pasar el rato / Salir juntos', example: 'Do you want to hang out this weekend?' },
@@ -1095,7 +1222,7 @@
                     { verb: 'Chill out', meaning: 'Relajarse / Tomárselo con calma', example: 'Let’s chill out for twenty minutes before going out.' }
                 ],
                 commonPhrases: [
-                    { phrase: 'Are you kidding me?', meaning: '¿Me estás bromendo? / ¿En serio?', example: 'You won two free tickets? Are you kidding me?' },
+                    { phrase: 'Are you kidding me?', meaning: '¿Me estás bromeando? / ¿En serio?', example: 'You won two free tickets? Are you kidding me?' },
                     { phrase: 'What a relief!', meaning: '¡Qué alivio!', example: 'The train is here—what a relief!' },
                     { phrase: 'I’m so happy for you!', meaning: '¡Me alegro mucho por ti!', example: 'You got the job? I’m so happy for you!' }
                 ]
@@ -1350,7 +1477,7 @@
 
             // Día 13 - Tiempo y Planes
             { id: 'act_d13_1', day: 13, type: 'choice', topic: 'Phrasal Verbs', question: '¿Qué significa "Call off" un plan o evento?', options: ['Cancelarlo', 'Celebrarlo', 'Filmarlo', 'Repetirlo'], answer: 'Cancelarlo', xp: 30, explanation: '"Call off" significa cancelar algo que estaba programado.' },
-            { id: 'act_d13_2', day: 13, type: 'text', topic: 'Phrases Comunes', question: 'Escribe el verbo para preguntar si podemos "reprogramar" una cita:', answer: 'reschedule', xp: 35, explanation: '"Reschedule" significa reprogramar o reagendar.' },
+            { id: 'act_d13_2', day: 13, type: 'text', topic: 'Frases Comunes', question: 'Escribe el verbo para preguntar si podemos "reprogramar" una cita:', answer: 'reschedule', xp: 35, explanation: '"Reschedule" significa reprogramar o reagendar.' },
             { id: 'act_d13_3', day: 13, type: 'choice', topic: 'Phrasal Verbs', question: 'Completa: "Everyone ____ on time for the guided tour."', options: ['showed up', 'ran out of', 'freaked out', 'gave up'], answer: 'showed up', xp: 30, explanation: '"Show up" significa llegar o presentarse a un lugar.' },
 
             // Día 14 - Cultura y Costumbres
@@ -1415,13 +1542,13 @@
         };
 
         let deferredInstallPrompt = null;
+        let unsubscribeContentListener = null;
+        let unsubscribeUserProgressListener = null;
 
         function generateBlackCatIconDataUrl(size = 512) {
             const svg = `
                 <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120">
                     <rect width="120" height="120" rx="28" fill="#0f172a"/>
-                    <path d="M24 54L18 16L48 34Z" fill="#0f172a"/>
-                    <path d="M96 54L102 16L72 34Z" fill="#0f172a"/>
                     <path d="M24 54L18 16L48 34Z" fill="#1e293b"/>
                     <path d="M96 54L102 16L72 34Z" fill="#1e293b"/>
                     <path d="M26 48L23 25L42 36Z" fill="#4f46e5"/>
@@ -1458,18 +1585,8 @@
                     background_color: '#0f172a',
                     theme_color: '#0f172a',
                     icons: [
-                        {
-                            src: iconUrl,
-                            sizes: '192x192',
-                            type: 'image/svg+xml',
-                            purpose: 'any maskable'
-                        },
-                        {
-                            src: iconUrl,
-                            sizes: '512x512',
-                            type: 'image/svg+xml',
-                            purpose: 'any maskable'
-                        }
+                        { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                        { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
                     ]
                 };
 
@@ -1509,14 +1626,17 @@
             document.getElementById('installGuideModal').classList.add('hidden');
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             initBlackCatPwaManifest();
-            loadDatabase();
+            loadLocalContentFirst();
             setupEventListeners();
-            checkExistingSession();
+            await initCloudDatabase();
+            await syncCloudContent();
+            await checkExistingSession();
         });
 
-        function loadDatabase() {
+        // ==================== DATABASE & CLOUD SYNC HELPERS ====================
+        function loadLocalContentFirst() {
             const savedData = localStorage.getItem(STORAGE_KEY_DATA);
             if (savedData) {
                 try {
@@ -1533,16 +1653,71 @@
                 appState.videos = [...DEFAULT_VIDEOS];
                 appState.activities = [...DEFAULT_ACTIVITIES];
                 appState.curriculum = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
-                saveDatabase();
+                localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify({
+                    videos: appState.videos,
+                    activities: appState.activities,
+                    curriculum: appState.curriculum
+                }));
+            }
+        }
+
+        async function syncCloudContent() {
+            if (!isCloudReady || !cloudDb) return;
+            try {
+                const contentDocRef = cloudDb.collection('yursenglishlab').doc('platformContent');
+                const snap = await withTimeout(contentDocRef.get(), 4500);
+                if (snap.exists) {
+                    const cloudData = snap.data();
+                    if (cloudData.videos) appState.videos = cloudData.videos;
+                    if (cloudData.activities) appState.activities = cloudData.activities;
+                    if (cloudData.curriculum) appState.curriculum = cloudData.curriculum;
+                    localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify({
+                        videos: appState.videos,
+                        activities: appState.activities,
+                        curriculum: appState.curriculum
+                    }));
+                } else {
+                    await withTimeout(contentDocRef.set({
+                        videos: appState.videos,
+                        activities: appState.activities,
+                        curriculum: appState.curriculum,
+                        updatedAt: new Date().toISOString()
+                    }), 4500);
+                }
+
+                if (unsubscribeContentListener) unsubscribeContentListener();
+                unsubscribeContentListener = contentDocRef.onSnapshot((docSnap) => {
+                    if (!docSnap.exists) return;
+                    const data = docSnap.data();
+                    if (data.videos) appState.videos = data.videos;
+                    if (data.activities) appState.activities = data.activities;
+                    if (data.curriculum) appState.curriculum = data.curriculum;
+                    localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify({
+                        videos: appState.videos,
+                        activities: appState.activities,
+                        curriculum: appState.curriculum
+                    }));
+                    if (appState.currentUser) renderAllViews();
+                });
+            } catch (err) {
+                console.warn('No se pudo sincronizar contenido en la nube:', err);
             }
         }
 
         function saveDatabase() {
-            localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify({
+            const payload = {
                 videos: appState.videos,
                 activities: appState.activities,
                 curriculum: appState.curriculum
-            }));
+            };
+            localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(payload));
+
+            if (isCloudReady && cloudDb) {
+                cloudDb.collection('yursenglishlab').doc('platformContent').set({
+                    ...payload,
+                    updatedAt: new Date().toISOString()
+                }).catch(err => console.warn('Error guardando contenido en nube:', err));
+            }
         }
 
         function getUsersDB() {
@@ -1555,6 +1730,55 @@
 
         function saveUsersDB(usersObj) {
             localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(usersObj));
+        }
+
+        async function fetchCloudUserAccount(username) {
+            if (!isCloudReady || !cloudDb) return null;
+            try {
+                const doc = await withTimeout(
+                    cloudDb.collection('yursenglishlab_users').doc(username).get(),
+                    4500
+                );
+                return doc.exists ? doc.data() : null;
+            } catch (err) {
+                console.warn('Error consultando usuario en nube:', err);
+                return null;
+            }
+        }
+
+        async function saveCloudUserAccount(userObj) {
+            if (!isCloudReady || !cloudDb) return;
+            try {
+                await withTimeout(
+                    cloudDb.collection('yursenglishlab_users').doc(userObj.username).set(userObj, { merge: true }),
+                    4500
+                );
+            } catch (err) {
+                console.warn('Error guardando usuario en nube:', err);
+            }
+        }
+
+        async function fetchAllCloudStudents() {
+            if (!isCloudReady || !cloudDb) return Object.values(getUsersDB());
+            try {
+                const snap = await withTimeout(cloudDb.collection('yursenglishlab_users').get(), 4500);
+                const list = [];
+                const localUsers = getUsersDB();
+                const allProg = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || '{}');
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    if (d && d.username) {
+                        list.push(d);
+                        localUsers[d.username] = { name: d.name, username: d.username, password: d.password, createdAt: d.createdAt };
+                        if (d.progress) allProg[d.username] = d.progress;
+                    }
+                });
+                saveUsersDB(localUsers);
+                localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(allProg));
+                return list.length ? list : Object.values(localUsers);
+            } catch (err) {
+                return Object.values(getUsersDB());
+            }
         }
 
         function getUserProgress(username) {
@@ -1577,6 +1801,29 @@
             allProgress[username] = userProg;
             localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(allProgress));
             updateTopStats();
+
+            if (isCloudReady && cloudDb) {
+                cloudDb.collection('yursenglishlab_users').doc(username).set({
+                    progress: userProg,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true }).catch(err => console.warn('Error sincronizando progreso:', err));
+            }
+        }
+
+        function attachUserProgressCloudListener(username) {
+            if (!isCloudReady || !cloudDb || !username || username === ADMIN_CREDENTIALS.username) return;
+            if (unsubscribeUserProgressListener) unsubscribeUserProgressListener();
+
+            unsubscribeUserProgressListener = cloudDb.collection('yursenglishlab_users').doc(username).onSnapshot((docSnap) => {
+                if (!docSnap.exists) return;
+                const data = docSnap.data();
+                if (data && data.progress) {
+                    const allProgress = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || '{}');
+                    allProgress[username] = data.progress;
+                    localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(allProgress));
+                    updateTopStats();
+                }
+            });
         }
 
         function calculateLevelInfo(xp) {
@@ -1684,11 +1931,12 @@
         function setupEventListeners() {
             document.getElementById('catLogoTrigger').addEventListener('dblclick', () => switchAuthTab('admin'));
 
-            document.getElementById('studentLoginForm').addEventListener('submit', (e) => {
+            document.getElementById('studentLoginForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const username = document.getElementById('loginUsername').value.trim().toLowerCase();
                 const password = document.getElementById('loginPassword').value;
                 const errorBox = document.getElementById('loginErrorMsg');
+                const submitBtn = document.getElementById('btnStudentLoginSubmit');
 
                 if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
                     errorBox.classList.add('hidden');
@@ -1696,23 +1944,58 @@
                     return;
                 }
 
-                const foundUser = getUsersDB()[username];
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Verificando cuenta...</span>';
 
-                if (!foundUser || foundUser.password !== password) {
-                    errorBox.textContent = 'Usuario o contraseña incorrectos. Si aún no tienes cuenta, créala en "Crear Cuenta".';
-                    errorBox.classList.remove('hidden');
-                    return;
+                try {
+                    if (!isCloudReady && cloudReadyPromise) {
+                        await cloudReadyPromise;
+                    }
+
+                    let foundUser = getUsersDB()[username];
+
+                    if (isCloudReady) {
+                        const cloudUser = await fetchCloudUserAccount(username);
+                        if (cloudUser) {
+                            foundUser = cloudUser;
+                            const usersDB = getUsersDB();
+                            usersDB[username] = {
+                                name: cloudUser.name,
+                                username: cloudUser.username,
+                                password: cloudUser.password,
+                                createdAt: cloudUser.createdAt || new Date().toISOString()
+                            };
+                            saveUsersDB(usersDB);
+                            if (cloudUser.progress) {
+                                saveUserProgress(username, cloudUser.progress);
+                            }
+                        } else if (foundUser) {
+                            const localProg = getUserProgress(username);
+                            await saveCloudUserAccount({ ...foundUser, progress: localProg });
+                        }
+                    }
+
+                    if (!foundUser || foundUser.password !== password) {
+                        errorBox.textContent = 'Usuario o contraseña incorrectos. Verifica tus datos o crea una cuenta en "Crear Cuenta".';
+                        errorBox.classList.remove('hidden');
+                        return;
+                    }
+
+                    errorBox.classList.add('hidden');
+                    loginSuccess({ username: foundUser.username, name: foundUser.name, role: 'student' });
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<span>Entrar a mi Laboratorio</span><i class="fa-solid fa-arrow-right"></i>';
                 }
-                errorBox.classList.add('hidden');
-                loginSuccess({ username: foundUser.username, name: foundUser.name, role: 'student' });
             });
 
-            document.getElementById('studentRegisterForm').addEventListener('submit', (e) => {
+            document.getElementById('studentRegisterForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const fullName = document.getElementById('regFullName').value.trim();
                 const username = document.getElementById('regUsername').value.trim().toLowerCase().replace(/\s+/g, '');
                 const password = document.getElementById('regPassword').value;
                 const errorBox = document.getElementById('registerErrorMsg');
+                const submitBtn = document.getElementById('btnStudentRegisterSubmit');
 
                 if (!fullName || !username || password.length < 4) {
                     errorBox.textContent = 'Completa tu nombre, usuario y una contraseña de al menos 4 caracteres.';
@@ -1726,24 +2009,53 @@
                     return;
                 }
 
-                const usersDB = getUsersDB();
-                if (usersDB[username]) {
-                    errorBox.textContent = 'Ese nombre de usuario ya existe. Inicia sesión o elige otro.';
-                    errorBox.classList.remove('hidden');
-                    return;
-                }
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Creando cuenta...</span>';
 
-                usersDB[username] = {
-                    name: fullName,
-                    username,
-                    password,
-                    createdAt: new Date().toISOString()
-                };
-                saveUsersDB(usersDB);
-                getUserProgress(username);
-                errorBox.classList.add('hidden');
-                e.target.reset();
-                loginSuccess({ username, name: fullName, role: 'student' });
+                try {
+                    if (!isCloudReady && cloudReadyPromise) {
+                        await cloudReadyPromise;
+                    }
+
+                    const usersDB = getUsersDB();
+                    const existingCloud = isCloudReady ? await fetchCloudUserAccount(username) : null;
+
+                    if (usersDB[username] || existingCloud) {
+                        errorBox.textContent = 'Ese nombre de usuario ya existe. Inicia sesión o elige otro.';
+                        errorBox.classList.remove('hidden');
+                        return;
+                    }
+
+                    const initialProgress = {
+                        xp: 0,
+                        completedActivities: [],
+                        watchedVideos: [],
+                        streak: 1,
+                        lastLoginDate: new Date().toDateString()
+                    };
+
+                    const newAccount = {
+                        name: fullName,
+                        username,
+                        password,
+                        createdAt: new Date().toISOString()
+                    };
+
+                    usersDB[username] = newAccount;
+                    saveUsersDB(usersDB);
+                    saveUserProgress(username, initialProgress);
+
+                    if (isCloudReady) {
+                        await saveCloudUserAccount({ ...newAccount, progress: initialProgress });
+                    }
+
+                    errorBox.classList.add('hidden');
+                    e.target.reset();
+                    loginSuccess({ username, name: fullName, role: 'student' });
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i><span>Registrarme y Guardar Progreso</span>';
+                }
             });
 
             document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
@@ -1910,12 +2222,20 @@
             });
         }
 
-        function checkExistingSession() {
+        async function checkExistingSession() {
             const savedSession = localStorage.getItem(STORAGE_KEY_SESSION);
             if (savedSession) {
                 try {
                     const user = JSON.parse(savedSession);
-                    if (user && user.username) loginSuccess(user, true);
+                    if (user && user.username) {
+                        if (user.role === 'student' && isCloudReady) {
+                            const cloudUser = await fetchCloudUserAccount(user.username);
+                            if (cloudUser && cloudUser.progress) {
+                                saveUserProgress(user.username, cloudUser.progress);
+                            }
+                        }
+                        loginSuccess(user, true);
+                    }
                 } catch (e) {
                     localStorage.removeItem(STORAGE_KEY_SESSION);
                 }
@@ -1934,6 +2254,7 @@
                     prog.lastLoginDate = today;
                     saveUserProgress(user.username, prog);
                 }
+                attachUserProgressCloudListener(user.username);
             }
 
             document.getElementById('authScreen').classList.add('hidden');
@@ -1945,14 +2266,20 @@
             document.getElementById('headerRoleBadge').textContent = user.role === 'admin' ? 'Modo Administrador' : 'Estudiante Activo';
 
             const adminTabBtn = document.getElementById('adminTabBtn');
+            const mobileAdminTabBtn = document.getElementById('mobileAdminTabBtn');
             const statsBar = document.getElementById('studentStatsBar');
+            const mobileStatsBar = document.getElementById('mobileStudentStatsBar');
             if (user.role === 'admin') {
                 adminTabBtn.classList.remove('hidden');
+                if (mobileAdminTabBtn) mobileAdminTabBtn.classList.remove('hidden');
                 statsBar.classList.add('hidden');
+                if (mobileStatsBar) mobileStatsBar.classList.add('hidden');
             } else {
                 adminTabBtn.classList.add('hidden');
+                if (mobileAdminTabBtn) mobileAdminTabBtn.classList.add('hidden');
                 statsBar.classList.remove('hidden');
                 statsBar.classList.add('flex');
+                if (mobileStatsBar) mobileStatsBar.classList.remove('hidden');
             }
 
             renderAllViews();
@@ -1960,6 +2287,10 @@
         }
 
         function logoutUser() {
+            if (unsubscribeUserProgressListener) {
+                unsubscribeUserProgressListener();
+                unsubscribeUserProgressListener = null;
+            }
             localStorage.removeItem(STORAGE_KEY_SESSION);
             appState.currentUser = null;
             document.getElementById('mainApp').classList.add('hidden');
@@ -2012,14 +2343,16 @@
             document.getElementById('statPercent').textContent = `${lvl.percent}%`;
             document.getElementById('statProgressBar').style.width = `${lvl.percent}%`;
 
-            const bannerNext = document.getElementById('bannerNextLevelText');
-            const bannerBar = document.getElementById('bannerLevelBar');
-            const bannerRank = document.getElementById('bannerRankName');
-            if (bannerNext && bannerBar && bannerRank) {
-                bannerNext.textContent = `${lvl.currentLevelXP} / ${lvl.xpPerLevel} XP`;
-                bannerBar.style.width = `${lvl.percent}%`;
-                bannerRank.textContent = `Nivel ${lvl.level} · ${lvl.rank}`;
-            }
+            const mStreak = document.getElementById('mobileStatStreak');
+            const mLevel = document.getElementById('mobileStatLevel');
+            const mXP = document.getElementById('mobileStatXP');
+            const mPercent = document.getElementById('mobileStatPercent');
+            const mBar = document.getElementById('mobileStatProgressBar');
+            if (mStreak) mStreak.textContent = `${prog.streak || 1}d`;
+            if (mLevel) mLevel.textContent = `Nv.${lvl.level}`;
+            if (mXP) mXP.textContent = `${prog.xp} XP`;
+            if (mPercent) mPercent.textContent = `${lvl.percent}%`;
+            if (mBar) mBar.style.width = `${lvl.percent}%`;
         }
 
         // ==================== VIEW 1: 20-DAY ROUTE & XP ====================
@@ -2509,13 +2842,13 @@
             const rawUrl = video.url.trim();
 
             if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(rawUrl)) {
-                wrapper.innerHTML = `<video src="${rawUrl}" controls autoplay playsinline class="w-full h-[380px] sm:h-[460px] bg-black object-contain"></video>`;
+                wrapper.innerHTML = `<video src="${rawUrl}" controls autoplay playsinline class="w-full h-[240px] sm:h-[380px] lg:h-[460px] bg-black object-contain"></video>`;
                 return;
             }
 
             if (appState.playerMode === 'sdk' && (rawUrl.includes('facebook.com') || rawUrl.includes('fb.watch'))) {
                 wrapper.innerHTML = `
-                    <div class="w-full h-[380px] sm:h-[460px] flex items-center justify-center bg-black overflow-auto p-2">
+                    <div class="w-full h-[240px] sm:h-[380px] lg:h-[460px] flex items-center justify-center bg-black overflow-auto p-2">
                         <div class="fb-video" data-href="${rawUrl}" data-width="640" data-show-text="false" data-autoplay="true"></div>
                     </div>
                 `;
@@ -2527,7 +2860,7 @@
             wrapper.innerHTML = `
                 <iframe 
                     src="${embedUrl}" 
-                    class="w-full h-[380px] sm:h-[460px] border-0 bg-black" 
+                    class="w-full h-[240px] sm:h-[380px] lg:h-[460px] border-0 bg-black" 
                     scrolling="no"
                     frameborder="0"
                     allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen" 
@@ -2598,7 +2931,7 @@
             showToast('Elemento eliminado.');
         }
 
-        function renderAdminView() {
+        async function renderAdminView() {
             const days = getSortedDays();
             if (!appState.curriculum[appState.adminActiveDay] && days.length) {
                 appState.adminActiveDay = days[0];
@@ -2707,9 +3040,8 @@
             // Keep active section tab synced
             switchAdminDaySection(appState.adminActiveSection || 'theme');
 
-            // Students Table
-            const usersDB = getUsersDB();
-            const students = Object.values(usersDB);
+            // Students Table (fetches from Cloud Firestore if active)
+            const students = await fetchAllCloudStudents();
             document.getElementById('registeredStudentsCount').textContent = `${students.length} estudiante${students.length !== 1 ? 's' : ''}`;
 
             const tableContainer = document.getElementById('adminStudentsTable');
@@ -2730,16 +3062,16 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             ${students.map(st => {
-                                const stProg = getUserProgress(st.username);
-                                const stLvl = calculateLevelInfo(stProg.xp);
+                                const stProg = st.progress || getUserProgress(st.username);
+                                const stLvl = calculateLevelInfo(stProg.xp || 0);
                                 return `
                                     <tr class="hover:bg-slate-50">
                                         <td class="py-2.5 px-3 font-bold text-slate-800">${st.name}</td>
                                         <td class="py-2.5 px-3 text-slate-500">@${st.username}</td>
                                         <td class="py-2.5 px-3 font-bold text-purple-600">Nv. ${stLvl.level}</td>
-                                        <td class="py-2.5 px-3 font-extrabold text-brand-600">${stProg.xp} XP</td>
-                                        <td class="py-2.5 px-3">${stProg.completedActivities.length} / ${appState.activities.length}</td>
-                                        <td class="py-2.5 px-3">${stProg.watchedVideos.length} / ${appState.videos.length}</td>
+                                        <td class="py-2.5 px-3 font-extrabold text-brand-600">${stProg.xp || 0} XP</td>
+                                        <td class="py-2.5 px-3">${(stProg.completedActivities || []).length} / ${appState.activities.length}</td>
+                                        <td class="py-2.5 px-3">${(stProg.watchedVideos || []).length} / ${appState.videos.length}</td>
                                     </tr>
                                 `;
                             }).join('')}
